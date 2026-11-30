@@ -1,6 +1,6 @@
 ---
 name: Ijendu Otto
 siteName: Ijendu
-tagline: Photographs of light, landscapes, and the moments in between.
+tagline: "blah blah blH "
 enterLabel: Enter the gallery
 ---
