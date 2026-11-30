@@ -1,0 +1,41 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { getEntry } from 'astro:content';
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '../styles/global.css';
+
+interface Props {
+	title: string;
+	description?: string;
+}
+
+const { title, description = '' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const home = await getEntry('home', 'home');
+const brand = home?.data.siteName || home?.data.name || 'Portfolio';
+const path = Astro.url.pathname;
+const isGallery = path.startsWith(`${base}gallery`);
+const isAbout = path.startsWith(`${base}about`);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<title>{title} · {brand}</title>
+		<ClientRouter />
+	</head>
+	<body>
+		<header class="site-header">
+			<a class="brand" href={base}>{brand}</a>
+			<nav class="site-nav" aria-label="Main">
+				<a href={`${base}gallery/`} aria-current={isGallery ? 'page' : undefined}>Gallery</a>
+				<a href={`${base}about/`} aria-current={isAbout ? 'page' : undefined}>About</a>
+			</nav>
+		</header>
+		<slot />
+	</body>
+</html>

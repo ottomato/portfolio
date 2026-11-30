@@ -1,0 +1,28 @@
+{
+  "name": "portfolio",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "decap": "decap-server"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "decap-server": "^3.11.6"
+  },
+  "overrides": {
+    "@decap/cli": {
+      "zod": "4.6.7",
+      "@hapi/joi": "npm:joi@18.3.2"
+    }
+  }
+}

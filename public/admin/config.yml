@@ -1,0 +1,68 @@
+# Decap CMS configuration.
+#
+# Local editing: `local_backend: true` makes Decap write straight to the files in
+# this project while `npm run dev` and `npm run decap` are running.
+#
+# Going live later (GitHub Pages): set the backend values below to your real
+# repo and OAuth proxy. Until then the placeholders are ignored in local mode.
+
+local_backend: true
+
+backend:
+  name: github
+  repo: your-username/your-repo # TODO: replace when the GitHub repo exists
+  branch: main
+  base_url: https://your-oauth-proxy.example.workers.dev # TODO: replace with the OAuth proxy URL
+  auth_endpoint: auth
+
+# Uploaded images are saved to src/assets/photos. Markdown refers to them
+# relative to each content file (src/content/<collection>/file.md), so the
+# public folder is ../../assets/photos.
+media_folder: src/assets/photos
+public_folder: ../../assets/photos
+
+collections:
+  - name: home
+    label: Home
+    files:
+      - name: home
+        label: Home page
+        file: src/content/home/home.md
+        fields:
+          - { label: Name (large heading on the homepage), name: name, widget: string }
+          - { label: Site name (header, optional; defaults to Name), name: siteName, widget: string, required: false }
+          - { label: Tagline, name: tagline, widget: text }
+          - { label: Enter button label, name: enterLabel, widget: string, default: 'Enter the gallery' }
+
+  - name: about
+    label: About
+    files:
+      - name: about
+        label: About page
+        file: src/content/about/about.md
+        fields:
+          - { label: Page title, name: title, widget: string, default: 'About' }
+          - { label: Portrait, name: portrait, widget: image }
+          - { label: Portrait description (alt text), name: portraitAlt, widget: string }
+          - { label: Email, name: email, widget: string, required: false }
+          - { label: Instagram URL, name: instagram, widget: string, required: false }
+          - { label: Bio, name: body, widget: markdown }
+
+  - name: photos
+    label: Photos
+    folder: src/content/photos
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} ({{order}})'
+    sortable_fields: ['order', 'date', 'title']
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Alt text (describe the photo), name: alt, widget: string }
+      - { label: Caption, name: caption, widget: text, required: false }
+      - { label: Date taken, name: date, widget: datetime, format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false }
+      - { label: Sort order (lowest first), name: order, widget: number, value_type: int, default: 0 }
+      - { label: Show on homepage, name: featured, widget: boolean, default: false, required: false }
+      - { label: Photo, name: image, widget: image }

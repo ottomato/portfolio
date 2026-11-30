@@ -1,0 +1,206 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Base title="Gallery" description="Photo gallery">
+	<main class="gallery">
+		<h1 class="visually-hidden">Gallery</h1>
+		<div class="masonry">
+			{
+				photos.map((photo) => (
+					<figure class="tile" transition:name={`photo-${photo.id}`}>
+						<button
+							type="button"
+							class="tile-button"
+							data-tile
+							data-title={photo.data.title}
+							data-caption={photo.data.caption}
+							aria-label={`Open ${photo.data.title}`}
+						>
+							<Image
+								src={photo.data.image}
+								alt={photo.data.alt}
+								widths={[480, 800, 1200]}
+								sizes="(min-width: 900px) 33vw, (min-width: 600px) 50vw, 100vw"
+							/>
+						</button>
+					</figure>
+				))
+			}
+		</div>
+	</main>
+
+	<dialog class="lightbox" data-lightbox aria-labelledby="lightbox-title">
+		<figure class="lb-figure">
+			<img class="lb-img" data-lb-img alt="" />
+			<figcaption>
+				<h2 id="lightbox-title" class="lb-title" data-lb-title></h2>
+				<p class="lb-caption" data-lb-caption></p>
+			</figcaption>
+		</figure>
+		<button type="button" class="lb-btn lb-prev" data-lb-prev aria-label="Previous photo">‹</button>
+		<button type="button" class="lb-btn lb-next" data-lb-next aria-label="Next photo">›</button>
+		<button type="button" class="lb-btn lb-close" data-lb-close aria-label="Close">×</button>
+	</dialog>
+</Base>
+
+<style>
+	.gallery {
+		padding: 7rem clamp(1rem, 3vw, 2.5rem) 4rem;
+	}
+
+	.masonry {
+		columns: 16rem;
+		column-gap: 1rem;
+	}
+
+	.tile {
+		break-inside: avoid;
+		margin: 0 0 1rem;
+	}
+
+	.tile-button {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: zoom-in;
+	}
+
+	.tile img {
+		width: 100%;
+		height: auto;
+	}
+
+	.lightbox {
+		width: min(96vw, 1400px);
+		max-width: none;
+		max-height: none;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--fg);
+	}
+
+	.lightbox::backdrop {
+		background: rgba(0, 0, 0, 0.92);
+	}
+
+	.lb-figure {
+		margin: 0;
+		display: grid;
+		justify-items: center;
+		gap: 0.75rem;
+		padding: 3rem 4.5rem;
+	}
+
+	.lb-img {
+		max-width: 100%;
+		max-height: 75vh;
+		width: auto;
+		height: auto;
+		object-fit: contain;
+	}
+
+	.lb-title {
+		font-size: 1.6rem;
+		margin: 0;
+		text-align: center;
+	}
+
+	.lb-caption {
+		margin: 0;
+		max-width: 60ch;
+		text-align: center;
+		color: var(--muted);
+	}
+
+	.lb-btn {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		padding: 0.25rem 0.75rem;
+		border: 0;
+		background: none;
+		color: var(--fg);
+		font-size: 3rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.lb-prev {
+		left: 0.25rem;
+	}
+
+	.lb-next {
+		right: 0.25rem;
+	}
+
+	.lb-close {
+		top: 0.25rem;
+		right: 0.25rem;
+		transform: none;
+		font-size: 2.25rem;
+	}
+</style>
+
+<script>
+	function initGallery() {
+		const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+		if (!dialog) return;
+
+		const tiles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tile]'));
+		const img = dialog.querySelector<HTMLImageElement>('[data-lb-img]')!;
+		const title = dialog.querySelector<HTMLElement>('[data-lb-title]')!;
+		const caption = dialog.querySelector<HTMLElement>('[data-lb-caption]')!;
+		let current = 0;
+		let opener: HTMLElement | null = null;
+
+		function show(index: number) {
+			current = (index + tiles.length) % tiles.length;
+			const tile = tiles[current];
+			const thumb = tile.querySelector('img');
+			if (!thumb) return;
+
+			img.src = thumb.getAttribute('src') ?? '';
+			img.srcset = thumb.getAttribute('srcset') ?? '';
+			img.sizes = '90vw';
+			img.alt = thumb.alt;
+			title.textContent = tile.dataset.title ?? '';
+			caption.textContent = tile.dataset.caption ?? '';
+			caption.hidden = !tile.dataset.caption;
+		}
+
+		tiles.forEach((tile, i) => {
+			tile.addEventListener('click', () => {
+				opener = tile;
+				show(i);
+				dialog.showModal();
+			});
+		});
+
+		dialog.querySelector('[data-lb-prev]')?.addEventListener('click', () => show(current - 1));
+		dialog.querySelector('[data-lb-next]')?.addEventListener('click', () => show(current + 1));
+		dialog.querySelector('[data-lb-close]')?.addEventListener('click', () => dialog.close());
+
+		// Clicking the backdrop (the dialog element itself) closes the lightbox.
+		dialog.addEventListener('click', (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+
+		dialog.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowRight') show(current + 1);
+			if (event.key === 'ArrowLeft') show(current - 1);
+		});
+
+		// Return focus to the tile that opened the lightbox.
+		dialog.addEventListener('close', () => opener?.focus());
+	}
+
+	document.addEventListener('astro:page-load', initGallery);
+</script>
