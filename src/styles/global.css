@@ -2,7 +2,7 @@
 	--bg: #0c0c0d;
 	--fg: #ecebe6;
 	--muted: #a3a09a;
-	--serif: 'Cormorant Garamond', Georgia, serif;
+	--display: 'Darker Grotesque', 'Helvetica Neue', system-ui, sans-serif;
 	--sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	color-scheme: dark;
 }
@@ -43,10 +43,12 @@ button:focus-visible {
 
 h1,
 h2 {
-	font-family: var(--serif);
-	font-weight: 400;
-	line-height: 1.05;
-	margin: 0 0 0.5em;
+	font-family: var(--display);
+	font-weight: 300;
+	line-height: 0.95;
+	letter-spacing: -0.01em;
+	text-transform: uppercase;
+	margin: 0 0 0.4em;
 }
 
 p {
@@ -76,28 +78,33 @@ p {
 }
 
 .brand {
-	font-family: var(--serif);
-	font-size: 1.35rem;
-	text-decoration: none;
+	font-family: var(--display);
+	font-size: 1.5rem;
+	font-weight: 400;
+	text-transform: uppercase;
 	letter-spacing: 0.02em;
+	text-decoration: none;
 }
 
 .site-nav {
 	display: flex;
 	gap: 1.5rem;
-	font-size: 0.85rem;
+	font-family: var(--display);
+	font-size: 1.1rem;
 	text-transform: uppercase;
-	letter-spacing: 0.12em;
+	letter-spacing: 0.06em;
 }
 
 .site-nav a {
 	text-decoration: none;
-	color: var(--muted);
+	color: var(--fg);
+	font-weight: 400;
+	opacity: 0.85;
 }
 
 .site-nav a:hover,
 .site-nav a[aria-current='page'] {
-	color: var(--fg);
+	opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

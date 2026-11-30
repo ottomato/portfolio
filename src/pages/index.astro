@@ -88,27 +88,37 @@ const slides = featured.length > 0 ? featured : photos;
 		z-index: 2;
 		left: clamp(1.25rem, 4vw, 3rem);
 		bottom: clamp(2rem, 8vh, 5rem);
-		max-width: 36rem;
+		max-width: 80rem;
 	}
 
 	.hero-copy h1 {
-		font-size: clamp(3rem, 9vw, 7rem);
+		font-size: clamp(3.5rem, min(18vw, 22vh), 16rem);
 	}
 
 	.hero-copy p {
-		font-size: 1.1rem;
-		color: rgba(236, 235, 230, 0.85);
+		font-size: 1.35rem;
+		font-weight: 300;
+		color: rgba(236, 235, 230, 0.92);
 	}
 
 	.enter {
 		display: inline-block;
 		margin-top: 1.25rem;
-		padding-bottom: 0.3rem;
-		border-bottom: 1px solid currentColor;
-		font-size: 0.85rem;
+		padding: 0.8rem 1.6rem;
+		border-radius: 999px;
+		background: var(--fg);
+		color: var(--bg);
+		font-family: var(--display);
+		font-weight: 400;
+		font-size: 1.15rem;
 		text-transform: uppercase;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.06em;
 		text-decoration: none;
+		transition: transform 0.2s ease;
+	}
+
+	.enter:hover {
+		transform: scale(1.05);
 	}
 </style>
 
