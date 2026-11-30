@@ -10,9 +10,9 @@ local_backend: true
 
 backend:
   name: github
-  repo: your-username/your-repo # TODO: replace when the GitHub repo exists
+  repo: ottomato/portfolio
   branch: main
-  base_url: https://your-oauth-proxy.example.workers.dev # TODO: replace with the OAuth proxy URL
+  base_url: https://portfolio.ottomato.workers.dev
   auth_endpoint: auth
 
 # Uploaded images are saved to src/assets/photos. Markdown refers to them
