@@ -1,60 +1,123 @@
 ---
 import { Image } from 'astro:assets';
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 
 const base = import.meta.env.BASE_URL;
 const home = await getEntry('home', 'home');
 if (!home) throw new Error('Missing src/content/home/home.md');
+const about = await getEntry('about', 'about');
+if (!about) throw new Error('Missing src/content/about/about.md');
+const { Content } = await render(about);
 
 const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.data.order);
 const featured = photos.filter((photo) => photo.data.featured);
 const slides = featured.length > 0 ? featured : photos;
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Base title="Home" description={home.data.tagline}>
-	<main class="hero" data-hero>
+	<main class="home">
+		<section class="hero" data-hero>
+			{
+				slides.map((photo, i) => (
+					<figure class:list={['slide', i === 0 && 'is-active']} data-slug={photo.id}>
+						<Image
+							src={photo.data.image}
+							alt={photo.data.alt}
+							widths={[800, 1600, 2400]}
+							sizes="100vw"
+							loading={i === 0 ? 'eager' : 'lazy'}
+						/>
+					</figure>
+				))
+			}
+			<div class="shutter" aria-hidden="true">
+				<span></span>
+				<span></span>
+			</div>
+			<div class="hero-scrim" aria-hidden="true"></div>
+			<div class="hero-copy">
+				<h1>
+					<span class="visually-hidden">{home.data.name}</span>
+					<span aria-hidden="true">
+						{
+							[...home.data.name].map((char, i) => (
+								<span class="char" style={`--i: ${i}`}>
+									{char === ' ' ? '\u00a0' : char}
+								</span>
+							))
+						}
+					</span>
+				</h1>
+				<p>{home.data.tagline}</p>
+				<a class="enter" href={`${base}gallery/`} data-enter>{home.data.enterLabel} →</a>
+			</div>
+		</section>
+
+		<section class="block is-left about" id="about" aria-labelledby="about-title">
+			<span class="ghost" aria-hidden="true">About</span>
+			<div class="media">
+				<Image
+					src={about.data.portrait}
+					alt={about.data.portraitAlt}
+					widths={[480, 800]}
+					sizes="(min-width: 800px) 45vw, 90vw"
+				/>
+			</div>
+			<div class="text">
+				<h2 id="about-title">{about.data.title}</h2>
+				<div class="about-body">
+					<Content />
+				</div>
+				<ul class="contact">
+					{about.data.email && (
+						<li>
+							<a href={`mailto:${about.data.email}`}>{about.data.email}</a>
+						</li>
+					)}
+					{about.data.instagram && (
+						<li>
+							<a href={about.data.instagram} rel="me noopener" target="_blank">Instagram</a>
+						</li>
+					)}
+				</ul>
+			</div>
+		</section>
+
 		{
-			slides.map((photo, i) => (
-				<figure class:list={['slide', i === 0 && 'is-active']} data-slug={photo.id}>
-					<Image
-						src={photo.data.image}
-						alt={photo.data.alt}
-						widths={[800, 1600, 2400]}
-						sizes="100vw"
-						loading={i === 0 ? 'eager' : 'lazy'}
-					/>
-				</figure>
+			photos.map((photo, i) => (
+				<section class:list={['block', 'feature', i % 2 === 0 ? 'is-left' : 'is-right']}>
+					<span class="ghost" aria-hidden="true">{pad(i + 1)}</span>
+					<figure class="media">
+						<Image
+							src={photo.data.image}
+							alt={photo.data.alt}
+							widths={[800, 1200, 1600]}
+							sizes="(min-width: 800px) 55vw, 90vw"
+						/>
+					</figure>
+					<div class="text">
+						<p class="index">
+							{pad(i + 1)} / {pad(photos.length)}
+						</p>
+						<h2>{photo.data.title}</h2>
+						<p class="caption">{photo.data.caption}</p>
+					</div>
+				</section>
 			))
 		}
-		<div class="shutter" aria-hidden="true">
-			<span></span>
-			<span></span>
-		</div>
-		<div class="hero-scrim" aria-hidden="true"></div>
-		<div class="hero-copy">
-			<h1>
-				<span class="visually-hidden">{home.data.name}</span>
-				<span aria-hidden="true">
-					{
-						[...home.data.name].map((char, i) => (
-							<span class="char" style={`--i: ${i}`}>
-								{char === ' ' ? '\u00a0' : char}
-							</span>
-						))
-					}
-				</span>
-			</h1>
-			<p>{home.data.tagline}</p>
-			<a class="enter" href={`${base}gallery/`} data-enter>{home.data.enterLabel} →</a>
-		</div>
 	</main>
 </Base>
 
 <style>
+	.home {
+		position: relative;
+	}
+
 	.hero {
-		position: fixed;
-		inset: 0;
+		position: relative;
+		height: 100svh;
 		overflow: hidden;
 		background: #000;
 	}
@@ -104,6 +167,22 @@ const slides = featured.length > 0 ? featured : photos;
 		left: clamp(1.25rem, 4vw, 3rem);
 		bottom: clamp(2rem, 8vh, 5rem);
 		max-width: 80rem;
+	}
+
+	/* Scroll: the name and button drift left and fade as you scroll away from the hero. */
+	@supports (animation-timeline: scroll()) {
+		.hero-copy {
+			animation: copy-drift linear both;
+			animation-timeline: scroll(root);
+			animation-range: 0 70svh;
+		}
+	}
+
+	@keyframes copy-drift {
+		to {
+			translate: -18vw 0;
+			opacity: 0;
+		}
 	}
 
 	/* Intro: a black shutter opens over the first photo. */
@@ -212,6 +291,253 @@ const slides = featured.length > 0 ? featured : photos;
 
 	.enter:hover {
 		transform: scale(1.05);
+	}
+
+	/* Alternating blocks: image on one side, text on the other. About and the first photo start
+	   on the left; the photos then alternate. */
+	.block {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 2rem;
+		align-items: center;
+		min-height: 100svh;
+		max-width: 1400px;
+		margin: 0 auto;
+		padding: clamp(4rem, 10vh, 7rem) clamp(1.25rem, 4vw, 3rem);
+	}
+
+	.block .media {
+		margin: 0;
+	}
+
+	.block img {
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 100%;
+		max-height: 80svh;
+	}
+
+	.block .text {
+		max-width: 46ch;
+	}
+
+	.block h2 {
+		font-size: clamp(2.75rem, 6vw, 5.5rem);
+	}
+
+	.caption,
+	.about-body :global(p) {
+		font-size: 1.2rem;
+		font-weight: 300;
+		line-height: 1.7;
+		color: rgba(236, 235, 230, 0.92);
+	}
+
+	.index {
+		margin: 0 0 1rem;
+		font-family: var(--display);
+		font-size: 1rem;
+		letter-spacing: 0.12em;
+		color: var(--muted);
+	}
+
+	.contact {
+		list-style: none;
+		padding: 0;
+		margin: 2rem 0 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.5rem;
+		font-size: 0.9rem;
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	@media (min-width: 800px) {
+		.block {
+			grid-template-columns: 1.4fr 1fr;
+			gap: clamp(3rem, 6vw, 7rem);
+		}
+
+		.block.is-right {
+			grid-template-columns: 1fr 1.4fr;
+		}
+
+		.block.is-right .media {
+			order: 2;
+			justify-self: end;
+		}
+
+		.block.is-right .text {
+			order: 1;
+		}
+	}
+
+	/* Big outlined word behind each block. It has no movement unless scroll animations run (below). */
+	.home {
+		overflow-x: clip;
+	}
+
+	.block {
+		position: relative;
+	}
+
+	.block .media,
+	.block .text {
+		position: relative;
+		z-index: 1;
+	}
+
+	.ghost {
+		position: absolute;
+		top: 50%;
+		left: 0;
+		z-index: 0;
+		margin: 0;
+		font-family: var(--display);
+		font-size: clamp(8rem, 30vw, 28rem);
+		line-height: 1;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: transparent;
+		-webkit-text-stroke: 1px rgba(236, 235, 230, 0.16);
+		pointer-events: none;
+		user-select: none;
+		transform: translateY(-50%);
+	}
+
+	.block.is-left {
+		--from: -35vw;
+	}
+
+	.block.is-right {
+		--from: 35vw;
+	}
+
+	/* Scroll motion. Only where scroll-driven animations are supported, and never for reduced motion. */
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: view()) {
+			/* Hero: the photo moves slower than the page, so it drifts down as you scroll away. */
+			.hero .slide {
+				inset: -10svh 0;
+				animation: hero-parallax linear both;
+				animation-timeline: scroll(root);
+				animation-range: 0 100svh;
+			}
+
+			/* Each block's frame slides in from its side and turns into place. */
+			.block .media {
+				animation: media-in linear both;
+				animation-timeline: view();
+				animation-range: entry 0% entry 70%;
+			}
+
+			/* Inside the frame, the photo wipes open, then drifts against the scroll. */
+			.block .media img {
+				animation: img-wipe linear both, img-parallax linear both;
+				animation-timeline: view(), view();
+				animation-range: entry 0% entry 60%, entry 0% exit 100%;
+			}
+
+			/* The text slides in from the opposite side, and its lines rise one after another. */
+			.block .text {
+				animation: text-in linear both;
+				animation-timeline: view();
+				animation-range: entry 10% entry 80%;
+			}
+
+			.block .text > * {
+				animation: rise linear both;
+				animation-timeline: view();
+				animation-range: entry 20% entry 70%;
+			}
+
+			.block .text > :nth-child(2) {
+				animation-range: entry 30% entry 80%;
+			}
+
+			.block .text > :nth-child(3) {
+				animation-range: entry 40% entry 90%;
+			}
+
+			/* The outlined word sweeps across the block as you pass it. */
+			.ghost {
+				animation: ghost-drift linear both;
+				animation-timeline: view();
+				animation-range: entry 0% exit 100%;
+			}
+		}
+	}
+
+	@keyframes hero-parallax {
+		to {
+			translate: 0 10svh;
+		}
+	}
+
+	@keyframes media-in {
+		from {
+			translate: var(--from) 0;
+			rotate: -6deg;
+			opacity: 0;
+		}
+		to {
+			translate: 0 0;
+			rotate: 0deg;
+			opacity: 1;
+		}
+	}
+
+	@keyframes img-wipe {
+		from {
+			clip-path: inset(0 100% 0 0);
+		}
+		to {
+			clip-path: inset(0 0 0 0);
+		}
+	}
+
+	@keyframes img-parallax {
+		from {
+			translate: 0 6svh;
+		}
+		to {
+			translate: 0 -6svh;
+		}
+	}
+
+	@keyframes text-in {
+		from {
+			translate: calc(var(--from) * -0.5) 0;
+			opacity: 0;
+		}
+		to {
+			translate: 0 0;
+			opacity: 1;
+		}
+	}
+
+	@keyframes rise {
+		from {
+			translate: 0 3rem;
+			opacity: 0;
+			filter: blur(6px);
+		}
+		to {
+			translate: 0 0;
+			opacity: 1;
+			filter: blur(0);
+		}
+	}
+
+	@keyframes ghost-drift {
+		from {
+			translate: 30vw 0;
+		}
+		to {
+			translate: -30vw 0;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
