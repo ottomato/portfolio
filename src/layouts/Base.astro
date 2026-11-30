@@ -39,3 +39,21 @@ const isAbout = path.startsWith(`${base}about`);
 		<slot />
 	</body>
 </html>
+
+<script>
+	// Any click that leads into the gallery (header nav or the homepage button) arms the one-off intro.
+	// The homepage's Enter button sets a more specific value first, which this leaves in place.
+	document.addEventListener('click', (event) => {
+		const link = (event.target as Element | null)?.closest?.('a');
+		if (!link || link.origin !== location.origin) return;
+		const gallery = `${import.meta.env.BASE_URL}gallery`;
+		if (!link.pathname.startsWith(gallery) || location.pathname.startsWith(gallery)) return;
+		if (sessionStorage.getItem('gallery-intro') === null) sessionStorage.setItem('gallery-intro', '');
+	});
+
+	// The homepage intro plays only on a full page load (first visit or refresh).
+	// Arriving by a client-side navigation skips it.
+	document.addEventListener('astro:before-swap', (event) => {
+		event.newDocument.querySelector('[data-hero]')?.classList.add('no-intro');
+	});
+</script>

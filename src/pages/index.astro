@@ -27,9 +27,24 @@ const slides = featured.length > 0 ? featured : photos;
 				</figure>
 			))
 		}
+		<div class="shutter" aria-hidden="true">
+			<span></span>
+			<span></span>
+		</div>
 		<div class="hero-scrim" aria-hidden="true"></div>
 		<div class="hero-copy">
-			<h1>{home.data.name}</h1>
+			<h1>
+				<span class="visually-hidden">{home.data.name}</span>
+				<span aria-hidden="true">
+					{
+						[...home.data.name].map((char, i) => (
+							<span class="char" style={`--i: ${i}`}>
+								{char === ' ' ? '\u00a0' : char}
+							</span>
+						))
+					}
+				</span>
+			</h1>
 			<p>{home.data.tagline}</p>
 			<a class="enter" href={`${base}gallery/`} data-enter>{home.data.enterLabel} →</a>
 		</div>
@@ -91,6 +106,83 @@ const slides = featured.length > 0 ? featured : photos;
 		max-width: 80rem;
 	}
 
+	/* Intro: a black shutter opens over the first photo. */
+	.shutter {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		display: grid;
+		grid-template-rows: 1fr 1fr;
+		pointer-events: none;
+	}
+
+	.shutter span {
+		background: #000;
+		animation: shutter-open 1.1s cubic-bezier(0.7, 0, 0.2, 1) 0.2s both;
+	}
+
+	.shutter span:last-child {
+		animation-name: shutter-open-down;
+	}
+
+	@keyframes shutter-open {
+		to {
+			transform: translateY(-100%);
+		}
+	}
+
+	@keyframes shutter-open-down {
+		to {
+			transform: translateY(100%);
+		}
+	}
+
+	/* Intro: the name rises letter by letter, then the tagline and button fade up. */
+	.hero-copy h1 .char {
+		display: inline-block;
+		animation: char-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+		animation-delay: calc(1s + var(--i) * 0.05s);
+	}
+
+	@keyframes char-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.35em);
+			filter: blur(10px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+			filter: blur(0);
+		}
+	}
+
+	@keyframes fade-up {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	.hero-copy p {
+		animation: fade-up 0.9s ease backwards 2s;
+	}
+
+	/* Client-side navigations to the homepage skip the intro. */
+	.hero.no-intro .shutter {
+		display: none;
+	}
+
+	.hero.no-intro .hero-copy h1 .char,
+	.hero.no-intro .hero-copy p,
+	.hero.no-intro .hero-copy .enter {
+		animation: none;
+	}
+
 	.hero-copy h1 {
 		font-size: clamp(3.5rem, min(18vw, 22vh), 16rem);
 	}
@@ -115,10 +207,17 @@ const slides = featured.length > 0 ? featured : photos;
 		letter-spacing: 0.06em;
 		text-decoration: none;
 		transition: transform 0.2s ease;
+		animation: fade-up 0.9s ease backwards 2.3s;
 	}
 
 	.enter:hover {
 		transform: scale(1.05);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.shutter {
+			display: none;
+		}
 	}
 </style>
 
@@ -146,7 +245,10 @@ const slides = featured.length > 0 ? featured : photos;
 		// so it grows into place when the visitor clicks "Enter".
 		enter?.addEventListener('click', () => {
 			const active = slides[index];
-			if (active && !reduce) {
+			if (!active) return;
+			// Tell the gallery which photo came from here, so it can play its one-off intro.
+			sessionStorage.setItem('gallery-intro', active.dataset.slug ?? '');
+			if (!reduce) {
 				active.style.viewTransitionName = `photo-${active.dataset.slug}`;
 			}
 		});

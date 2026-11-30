@@ -12,13 +12,14 @@ const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.d
 		<div class="masonry">
 			{
 				photos.map((photo) => (
-					<figure class="tile" transition:name={`photo-${photo.id}`}>
+					<figure class="tile" data-id={photo.id} transition:name={`photo-${photo.id}`}>
 						<button
 							type="button"
 							class="tile-button"
 							data-tile
 							data-title={photo.data.title}
 							data-caption={photo.data.caption}
+							data-full={photo.data.image.src}
 							aria-label={`Open ${photo.data.title}`}
 						>
 							<Image
@@ -45,6 +46,7 @@ const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.d
 		<button type="button" class="lb-btn lb-prev" data-lb-prev aria-label="Previous photo">‹</button>
 		<button type="button" class="lb-btn lb-next" data-lb-next aria-label="Next photo">›</button>
 		<button type="button" class="lb-btn lb-close" data-lb-close aria-label="Close">×</button>
+		<button type="button" class="lb-back" data-lb-back>‹ Back</button>
 	</dialog>
 </Base>
 
@@ -61,11 +63,21 @@ const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.d
 	.tile {
 		break-inside: avoid;
 		margin: 0 0 0.25rem;
-		transition: transform 0.3s ease;
+		transition:
+			transform 0.3s ease,
+			box-shadow 0.3s ease;
+	}
+
+	.tile {
+		position: relative;
 	}
 
 	.tile:hover {
+		z-index: 1;
 		transform: rotate(-1.5deg) scale(1.03);
+		box-shadow:
+			0 2rem 3rem -1rem rgba(0, 0, 0, 1),
+			0 0 2.5rem rgba(0, 0, 0, 0.6);
 	}
 
 	.tile-button {
@@ -152,6 +164,59 @@ const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.d
 		transform: none;
 		font-size: 2.25rem;
 	}
+
+	.lb-img {
+		cursor: zoom-in;
+	}
+
+	.lb-back {
+		display: none;
+		position: absolute;
+		top: 0.5rem;
+		left: 0.5rem;
+		padding: 0.25rem 0.5rem;
+		border: 0;
+		background: none;
+		color: var(--fg);
+		font-family: var(--display);
+		font-size: 1.25rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		cursor: pointer;
+	}
+
+	/* Photo-only view: the photo alone, with just a Back button. */
+	.lightbox[data-photo-only] figcaption,
+	.lightbox[data-photo-only] .lb-prev,
+	.lightbox[data-photo-only] .lb-next,
+	.lightbox[data-photo-only] .lb-close {
+		display: none;
+	}
+
+	.lightbox[data-photo-only] {
+		width: 100vw;
+		height: 100vh;
+		max-width: 100vw;
+		max-height: 100vh;
+	}
+
+	.lightbox[data-photo-only] .lb-figure {
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		place-content: center;
+	}
+
+	/* Fit the screen, but never scale past the file's own pixel size. */
+	.lightbox[data-photo-only] .lb-img {
+		max-width: 100vw;
+		max-height: 100vh;
+		cursor: zoom-out;
+	}
+
+	.lightbox[data-photo-only] .lb-back {
+		display: block;
+	}
 </style>
 
 <script>
@@ -193,19 +258,78 @@ const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.d
 		dialog.querySelector('[data-lb-next]')?.addEventListener('click', () => show(current + 1));
 		dialog.querySelector('[data-lb-close]')?.addEventListener('click', () => dialog.close());
 
+		// Clicking the photo shows it alone; Back returns to the full view.
+		// The photo-only view swaps in the original file, so it can show full resolution.
+		img.addEventListener('click', () => {
+			const full = tiles[current]?.dataset.full;
+			if (full) {
+				img.removeAttribute('srcset');
+				img.src = full;
+			}
+			dialog.setAttribute('data-photo-only', '');
+		});
+		dialog.querySelector('[data-lb-back]')?.addEventListener('click', (event) => {
+			event.stopPropagation();
+			dialog.removeAttribute('data-photo-only');
+			show(current); // restore the thumbnail set for the full view
+		});
+
 		// Clicking the backdrop (the dialog element itself) closes the lightbox.
 		dialog.addEventListener('click', (event) => {
 			if (event.target === dialog) dialog.close();
 		});
 
 		dialog.addEventListener('keydown', (event) => {
+			if (dialog.hasAttribute('data-photo-only')) return;
 			if (event.key === 'ArrowRight') show(current + 1);
 			if (event.key === 'ArrowLeft') show(current - 1);
 		});
 
-		// Return focus to the tile that opened the lightbox.
-		dialog.addEventListener('close', () => opener?.focus());
+		// Return focus to the tile that opened the lightbox, and start the next open in the full view.
+		dialog.addEventListener('close', () => {
+			dialog.removeAttribute('data-photo-only');
+			opener?.focus();
+		});
 	}
 
-	document.addEventListener('astro:page-load', initGallery);
+	// One-off: when arriving from the homepage, the other tiles scatter in and settle into the grid.
+	// The photo that was on screen is skipped; its view transition handles it.
+	function introAnimation() {
+		const fromSlug = sessionStorage.getItem('gallery-intro');
+		if (fromSlug === null) return;
+		sessionStorage.removeItem('gallery-intro');
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		const tiles = Array.from(document.querySelectorAll<HTMLElement>('.tile')).filter(
+			(tile) => tile.dataset.id !== fromSlug,
+		);
+		tiles.forEach((tile, i) => {
+			const x = (Math.random() * 2 - 1) * 70;
+			const y = (Math.random() * 2 - 1) * 60;
+			const rotate = (Math.random() * 2 - 1) * 25;
+			tile.animate(
+				[
+					{
+						transform: `translate(${x}vw, ${y}vh) rotate(${rotate}deg) scale(0.5)`,
+						opacity: 0,
+						boxShadow: '0 2rem 3rem -1rem rgba(0, 0, 0, 1)',
+					},
+					{ transform: 'none', opacity: 1, boxShadow: '0 0 0 rgba(0, 0, 0, 0)' },
+				],
+				{
+					duration: 1100,
+					delay: i * 60 + Math.random() * 150,
+					easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+					fill: 'backwards',
+				},
+			);
+		});
+	}
+
+	function initPage() {
+		introAnimation();
+		initGallery();
+	}
+
+	document.addEventListener('astro:page-load', initPage);
 </script>
