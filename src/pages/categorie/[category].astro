@@ -25,7 +25,7 @@ const base = import.meta.env.BASE_URL;
 <Base title={category.data.title} description={category.data.description || category.data.title}>
 	<main class="category-page">
 		<header class="page-header">
-			<a class="back-link" href={base}>← Home</a>
+			<a class="back-link" href={`${base}projecten/`}>← Portfolio</a>
 			<h1>{category.data.title}</h1>
 			{category.data.description && <p class="lead">{category.data.description}</p>}
 		</header>
