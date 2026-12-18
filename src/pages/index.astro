@@ -354,6 +354,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		letter-spacing: 0.12em;
 	}
 
+	.block.about .media {
+		overflow: hidden;
+		align-self: center;
+	}
+
+	.block.about .media img {
+		width: 100%;
+		max-height: min(70svh, 34rem);
+		object-fit: cover;
+	}
+
 	@media (min-width: 800px) {
 		.block {
 			grid-template-columns: 1.4fr 1fr;
@@ -467,6 +478,51 @@ const pad = (n: number) => String(n).padStart(2, '0');
 				animation-timeline: view();
 				animation-range: entry 0% exit 100%;
 			}
+
+			/*
+				About: “develop in the tray” — portrait grows from small and emerges slowly out of darkness;
+				copy breathes in with tracked headline + staggered lines (no side-slide / wipe).
+			*/
+			.block.about .media {
+				animation: about-frame-in linear both;
+				animation-timeline: view();
+				animation-range: entry 0% cover 45%;
+			}
+
+			.block.about .media img {
+				animation: about-develop linear both, about-portrait-drift linear both;
+				animation-timeline: view(), view();
+				animation-range: entry 0% cover 50%, entry 0% exit 100%;
+			}
+
+			.block.about .text {
+				animation: none;
+			}
+
+			.block.about .text > * {
+				animation: about-line linear both;
+				animation-timeline: view();
+			}
+
+			.block.about .text > :nth-child(1) {
+				animation: about-headline linear both;
+				animation-timeline: view();
+				animation-range: entry 18% entry 72%;
+			}
+
+			.block.about .text > :nth-child(2) {
+				animation-range: entry 32% entry 82%;
+			}
+
+			.block.about .text > :nth-child(3) {
+				animation-range: entry 42% entry 90%;
+			}
+
+			.block.about .ghost {
+				animation: about-ghost-bloom linear both;
+				animation-timeline: view();
+				animation-range: entry 0% exit 100%;
+			}
 		}
 	}
 
@@ -515,6 +571,83 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		to {
 			translate: 0 0;
 			opacity: 1;
+		}
+	}
+
+	@keyframes about-frame-in {
+		from {
+			rotate: -4deg;
+			scale: 0.55;
+			opacity: 0;
+		}
+		to {
+			rotate: 0deg;
+			scale: 1;
+			opacity: 1;
+		}
+	}
+
+	@keyframes about-develop {
+		from {
+			filter: blur(22px) brightness(0.1) saturate(0.35);
+			opacity: 0.15;
+		}
+		55% {
+			filter: blur(8px) brightness(0.4) saturate(0.65);
+			opacity: 0.7;
+		}
+		to {
+			filter: blur(0px) brightness(1) saturate(1);
+			opacity: 1;
+		}
+	}
+
+	@keyframes about-portrait-drift {
+		from {
+			translate: 0 5svh;
+		}
+		to {
+			translate: 0 -5svh;
+		}
+	}
+
+	@keyframes about-headline {
+		from {
+			opacity: 0;
+			letter-spacing: 0.28em;
+			translate: 0 1.75rem;
+		}
+		to {
+			opacity: 1;
+			letter-spacing: -0.01em;
+			translate: 0 0;
+		}
+	}
+
+	@keyframes about-line {
+		from {
+			opacity: 0;
+			translate: 0 1.25rem;
+			filter: blur(5px);
+		}
+		to {
+			opacity: 1;
+			translate: 0 0;
+			filter: blur(0);
+		}
+	}
+
+	@keyframes about-ghost-bloom {
+		from {
+			opacity: 0;
+			scale: 0.88;
+		}
+		25% {
+			opacity: 1;
+		}
+		to {
+			scale: 1.06;
+			translate: 0 6%;
 		}
 	}
 
