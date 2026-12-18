@@ -3,7 +3,7 @@ title: "Paperclip 2026"
 category: event
 description: ""
 order: 3
-cover: ../../assets/photos/event-paperclip-2026-01.jpg
+cover: ../../assets/photos/event-paperclip-2026-02.jpg
 coverAlt: "Paperclip 2026"
 photos:
   - image: ../../assets/photos/event-paperclip-2026-01.jpg

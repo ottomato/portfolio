@@ -3,7 +3,7 @@ title: "HYROX Mechelen 2026"
 category: sport
 description: ""
 order: 1
-cover: ../../assets/photos/sport-hyrox-mechelen-2026-01.jpg
+cover: ../../assets/photos/sport-hyrox-mechelen-2026-02.jpg
 coverAlt: "HYROX Mechelen 2026"
 photos:
   - image: ../../assets/photos/sport-hyrox-mechelen-2026-01.jpg

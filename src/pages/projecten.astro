@@ -1,0 +1,191 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const base = import.meta.env.BASE_URL;
+const categories = (await getCollection('categories')).sort((a, b) => a.data.order - b.data.order);
+const allProjects = await getCollection('projects');
+
+const sections = categories
+	.map((category) => ({
+		category,
+		projects: allProjects
+			.filter((p) => p.data.category === category.id)
+			.sort((a, b) => a.data.order - b.data.order),
+	}))
+	.filter((s) => s.projects.length > 0);
+---
+
+<Base title="Projecten" description="Overzicht van alle fotoprojecten per categorie">
+	<main class="projects-page">
+		<header class="page-header">
+			<a class="back-link" href={base}>← Home</a>
+			<h1>Projecten</h1>
+		</header>
+
+		{
+			sections.map(({ category, projects }) => (
+				<section class="category-group" aria-labelledby={`cat-${category.id}`}>
+					<div class="group-header">
+						<h2 id={`cat-${category.id}`}>
+							<a href={`${base}categorie/${category.id}/`}>{category.data.title}</a>
+						</h2>
+						<a class="group-link" href={`${base}categorie/${category.id}/`}>
+							Bekijk categorie →
+						</a>
+					</div>
+					<div class="projects-grid">
+						{projects.map((project) => {
+							const count = project.data.photos.length;
+							const countLabel = count === 1 ? '1 foto' : `${count} foto's`;
+							return (
+								<a
+									class="project-card"
+									href={`${base}categorie/${category.id}/${project.id}/`}
+								>
+									<figure class="project-media">
+										<Image
+											src={project.data.cover}
+											alt={project.data.coverAlt || project.data.title}
+											widths={[480, 800, 1200]}
+											sizes="(min-width: 900px) 45vw, 95vw"
+										/>
+									</figure>
+									<div class="project-meta">
+										<h3>{project.data.title}</h3>
+										<span class="project-count">{countLabel}</span>
+									</div>
+								</a>
+							);
+						})}
+					</div>
+				</section>
+			))
+		}
+	</main>
+</Base>
+
+<style>
+	.projects-page {
+		max-width: 1280px;
+		margin: 0 auto;
+		padding: 7rem clamp(1.25rem, 4vw, 3rem) 5rem;
+	}
+
+	.page-header {
+		margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+	}
+
+	.back-link {
+		display: inline-block;
+		margin-bottom: 1rem;
+		font-size: 0.85rem;
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		color: var(--muted);
+	}
+
+	.back-link:hover {
+		color: var(--fg);
+	}
+
+	.page-header h1 {
+		font-size: clamp(3.5rem, 11vw, 8rem);
+		margin: 0;
+	}
+
+	.category-group {
+		margin-bottom: clamp(3.5rem, 8vw, 6rem);
+	}
+
+	.group-header {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1.5rem;
+		padding-bottom: 0.5rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+	}
+
+	.group-header h2 {
+		margin: 0;
+		font-size: clamp(2rem, 5vw, 3.5rem);
+	}
+
+	.group-header h2 a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.group-link {
+		flex-shrink: 0;
+		font-size: 0.8rem;
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		color: var(--muted);
+	}
+
+	.group-link:hover {
+		color: var(--fg);
+	}
+
+	.projects-grid {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: clamp(2rem, 4vw, 3.5rem);
+	}
+
+	@media (min-width: 760px) {
+		.projects-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	.project-card {
+		display: block;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.project-media {
+		margin: 0;
+		overflow: hidden;
+		aspect-ratio: 4 / 3;
+		background: #111;
+	}
+
+	.project-media img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.project-card:hover .project-media img {
+		transform: scale(1.04);
+	}
+
+	.project-meta {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-top: 0.9rem;
+	}
+
+	.project-meta h3 {
+		margin: 0;
+		font-size: clamp(1.75rem, 3vw, 2.5rem);
+		line-height: 1.05;
+	}
+
+	.project-count {
+		flex-shrink: 0;
+		font-size: 0.8rem;
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		color: var(--muted);
+	}
+</style>

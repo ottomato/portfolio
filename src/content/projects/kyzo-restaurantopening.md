@@ -3,7 +3,7 @@ title: "Kyzo - restaurantopening"
 category: commercieel
 description: ""
 order: 1
-cover: ../../assets/photos/commercieel-kyzo-restaurantopening-01.jpg
+cover: ../../assets/photos/commercieel-kyzo-restaurantopening-02.jpg
 coverAlt: "Kyzo - restaurantopening"
 photos:
   - image: ../../assets/photos/commercieel-kyzo-restaurantopening-01.jpg

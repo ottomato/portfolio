@@ -3,7 +3,7 @@ title: "Bruiloft 28 augustus 2026"
 category: bruiloft
 description: ""
 order: 1
-cover: ../../assets/photos/bruiloft-28-augustus-2026-01.jpg
+cover: ../../assets/photos/bruiloft-28-augustus-2026-02.jpg
 coverAlt: "Bruiloft 28 augustus 2026"
 photos:
   - image: ../../assets/photos/bruiloft-28-augustus-2026-01.jpg

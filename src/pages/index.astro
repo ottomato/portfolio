@@ -11,6 +11,10 @@ if (!about) throw new Error('Missing src/content/about/about.md');
 const { Content } = await render(about);
 
 const categories = (await getCollection('categories')).sort((a, b) => a.data.order - b.data.order);
+const slides =
+	home.data.heroSlides.length > 0
+		? home.data.heroSlides
+		: categories.map((c) => ({ image: c.data.image, alt: c.data.imageAlt || c.data.title }));
 const allProjects = await getCollection('projects');
 const projectCountByCategory = new Map<string, number>();
 for (const project of allProjects) {
@@ -26,11 +30,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	<main class="home">
 		<section class="hero" data-hero>
 			{
-				categories.map((category, i) => (
-					<figure class:list={['slide', i === 0 && 'is-active']} data-slug={category.id}>
+				slides.map((slide, i) => (
+					<figure class:list={['slide', i === 0 && 'is-active']}>
 						<Image
-							src={category.data.image}
-							alt={category.data.imageAlt || category.data.title}
+							src={slide.image}
+							alt={slide.alt}
 							widths={[800, 1600, 2400]}
 							sizes="100vw"
 							loading={i === 0 ? 'eager' : 'lazy'}
@@ -49,7 +53,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 					<span aria-hidden="true">
 						{
 							[...home.data.name].map((char, i) => (
-								<span class="char" style={`--i: ${i}`}>
+								<span class:list={['char', char === ' ' && 'char-space']} style={`--i: ${i}`}>
 									{char === ' ' ? '\u00a0' : char}
 								</span>
 							))
@@ -57,12 +61,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 					</span>
 				</h1>
 				<p>{home.data.tagline}</p>
-				<a class="enter" href="#categorieen" data-enter>{home.data.enterLabel} ↓</a>
 			</div>
 		</section>
 
 		<section class="block is-left about" id="over" aria-labelledby="about-title">
-			<span class="ghost" aria-hidden="true">Over</span>
+			<span class="ghost" aria-hidden="true">Over mij</span>
 			<div class="media">
 				<Image
 					src={about.data.portrait}
@@ -120,12 +123,18 @@ const pad = (n: number) => String(n).padStart(2, '0');
 								<a class="category-title-link" href={href}>{category.data.title}</a>
 							</h2>
 							{category.data.description && <p class="caption">{category.data.description}</p>}
-							<a class="category-cta" href={href}>Bekijk projecten →</a>
+							<a class="category-cta" href={href}>Projecten →</a>
 						</div>
 					</section>
 				);
 			})
 		}
+		<button type="button" class="scroll-cue" data-scroll-cue aria-label="Volgende sectie">
+			<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M12 4v16" />
+				<path d="m6 14 6 6 6-6" />
+			</svg>
+		</button>
 	</main>
 </Base>
 
@@ -184,7 +193,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		position: absolute;
 		z-index: 2;
 		left: clamp(1.25rem, 4vw, 3rem);
-		bottom: clamp(2rem, 8vh, 5rem);
+		bottom: clamp(3rem, 10vh, 6rem);
 		max-width: 80rem;
 	}
 
@@ -242,6 +251,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		animation-delay: calc(1s + var(--i) * 0.05s);
 	}
 
+	/* The gap between the first and last name. Scales with the heading size. */
+	.hero-copy h1 .char-space {
+		width: 0.3em;
+	}
+
 	@keyframes char-in {
 		from {
 			opacity: 0;
@@ -282,34 +296,68 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	}
 
 	.hero-copy h1 {
-		font-size: clamp(3.5rem, min(18vw, 22vh), 16rem);
+		font-size: clamp(4.25rem, min(22vw, 27vh), 19rem);
+		line-height: 0.88;
+		margin-bottom: 0;
 	}
 
 	.hero-copy p {
+		margin-top: -0.35rem;
 		font-size: 1.35rem;
 		font-weight: 300;
 		color: rgba(236, 235, 230, 0.92);
+		/* Slight diagonal for the tagline only; the name stays horizontal. */
+		rotate: -2deg;
+		transform-origin: left center;
 	}
 
-	.enter {
-		display: inline-block;
-		margin-top: 1.25rem;
-		padding: 0.8rem 1.6rem;
+	.scroll-cue {
+		position: fixed;
+		left: 50%;
+		bottom: 1.75rem;
+		translate: -50% 0;
+		z-index: 20;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		padding: 0;
 		border-radius: 999px;
-		background: var(--fg);
-		color: var(--bg);
-		font-family: var(--display);
-		font-weight: 400;
-		font-size: 1.15rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		text-decoration: none;
-		transition: transform 0.2s ease;
-		animation: fade-up 0.9s ease backwards 2.3s;
+		border: 1px solid rgba(236, 235, 230, 0.4);
+		background: rgba(10, 10, 10, 0.45);
+		backdrop-filter: blur(8px);
+		color: var(--fg);
+		cursor: pointer;
+		transition:
+			border-color 0.25s ease,
+			background-color 0.25s ease;
+		animation:
+			fade-up 0.9s ease backwards 2.3s,
+			arrow-bob 2.2s ease-in-out infinite 3.2s;
 	}
 
-	.enter:hover {
-		transform: scale(1.05);
+	.scroll-cue svg {
+		transition: transform 0.35s ease;
+	}
+
+	.scroll-cue.is-at-end svg {
+		transform: rotate(180deg);
+	}
+
+	.scroll-cue:hover {
+		border-color: var(--fg);
+		background: rgba(236, 235, 230, 0.16);
+	}
+
+	@keyframes arrow-bob {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(5px);
+		}
 	}
 
 	/* Alternating blocks: image on one side, text on the other. About and the first photo start
@@ -489,6 +537,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 			.block .text > :nth-child(3) {
 				animation-range: entry 40% entry 90%;
+			}
+
+			.block .text > :nth-child(4) {
+				animation-range: entry 45% entry 95%;
 			}
 
 			/* The outlined word sweeps across the block as you pass it. */
@@ -723,6 +775,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 <script>
 	let timer: number | undefined;
+	let cleanupScroll: (() => void) | undefined;
 
 	function initHero() {
 		const hero = document.querySelector<HTMLElement>('[data-hero]');
@@ -739,8 +792,75 @@ const pad = (n: number) => String(n).padStart(2, '0');
 				slides[index].classList.add('is-active');
 			}, 6000);
 		}
+
+		const cue = document.querySelector<HTMLButtonElement>('[data-scroll-cue]');
+		const sections = Array.from(document.querySelectorAll<HTMLElement>('.home > section'));
+		if (!cue || sections.length === 0) return;
+
+		const getNextSection = () => {
+			const cutoff = window.scrollY + window.innerHeight * 0.35;
+			return sections.find((section) => section.offsetTop > cutoff);
+		};
+
+		const updateCue = () => {
+			const atEnd = !getNextSection();
+			cue.classList.toggle('is-at-end', atEnd);
+			cue.setAttribute('aria-label', atEnd ? 'Terug naar boven' : 'Volgende sectie');
+		};
+
+		let scrollRaf = 0;
+
+		function smoothScrollTo(targetY: number, duration = 1100) {
+			window.cancelAnimationFrame(scrollRaf);
+			if (reduce) {
+				window.scrollTo(0, targetY);
+				return;
+			}
+			const startY = window.scrollY;
+			const delta = targetY - startY;
+			const start = performance.now();
+
+			const cancel = () => {
+				window.cancelAnimationFrame(scrollRaf);
+				window.removeEventListener('wheel', cancel);
+				window.removeEventListener('touchstart', cancel);
+			};
+			window.addEventListener('wheel', cancel, { passive: true, once: true });
+			window.addEventListener('touchstart', cancel, { passive: true, once: true });
+
+			function step(now: number) {
+				const t = Math.min(1, (now - start) / duration);
+				const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+				window.scrollTo(0, startY + delta * eased);
+				if (t < 1) {
+					scrollRaf = window.requestAnimationFrame(step);
+				} else {
+					cancel();
+				}
+			}
+			scrollRaf = window.requestAnimationFrame(step);
+		}
+
+		cue.addEventListener('click', () => {
+			const next = getNextSection();
+			if (next) {
+				smoothScrollTo(next.offsetTop);
+			} else {
+				smoothScrollTo(0, 1400);
+			}
+		});
+
+		window.addEventListener('scroll', updateCue, { passive: true });
+		updateCue();
+		cleanupScroll = () => {
+			window.cancelAnimationFrame(scrollRaf);
+			window.removeEventListener('scroll', updateCue);
+		};
 	}
 
 	document.addEventListener('astro:page-load', initHero);
-	document.addEventListener('astro:before-swap', () => window.clearInterval(timer));
+	document.addEventListener('astro:before-swap', () => {
+		window.clearInterval(timer);
+		cleanupScroll?.();
+	});
 </script>

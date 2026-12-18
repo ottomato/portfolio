@@ -30,16 +30,23 @@ collections:
           - { label: Naam (grote titel op homepagina), name: name, widget: string }
           - { label: Sitenaam (header, optioneel; standaard Naam), name: siteName, widget: string, required: false }
           - { label: Ondertitel, name: tagline, widget: text }
-          - { label: Knoptekst, name: enterLabel, widget: string, default: 'Bekijk categorieën' }
+          - { label: Knoptekst, name: enterLabel, widget: string, default: 'Categorieën' }
+          - label: Hero slideshow foto's
+            name: heroSlides
+            widget: list
+            summary: '{{fields.alt}}'
+            fields:
+              - { label: Foto, name: image, widget: image }
+              - { label: Alt-tekst, name: alt, widget: string, required: false }
 
   - name: about
-    label: Over
+    label: Over mij
     files:
       - name: about
-        label: Over-pagina
+        label: Over mij-pagina
         file: src/content/about/about.md
         fields:
-          - { label: Paginatitel, name: title, widget: string, default: 'Over' }
+          - { label: Paginatitel, name: title, widget: string, default: 'Over mij' }
           - { label: Portretfoto, name: portrait, widget: image }
           - { label: Alt-tekst portretfoto, name: portraitAlt, widget: string }
           - { label: E-mail, name: email, widget: string, required: false }

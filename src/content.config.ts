@@ -3,19 +3,28 @@ import { glob } from 'astro/loaders';
 
 const home = defineCollection({
 	loader: glob({ pattern: 'home.md', base: './src/content/home' }),
-	schema: z.object({
-		name: z.string(),
-		siteName: z.string().optional(),
-		tagline: z.string(),
-		enterLabel: z.string().default('Bekijk werk'),
-	}),
+	schema: ({ image }) =>
+		z.object({
+			name: z.string(),
+			siteName: z.string().optional(),
+			tagline: z.string(),
+			enterLabel: z.string().default('Categorieën'),
+			heroSlides: z
+				.array(
+					z.object({
+						image: image(),
+						alt: z.string().default(''),
+					}),
+				)
+				.default([]),
+		}),
 });
 
 const about = defineCollection({
 	loader: glob({ pattern: 'about.md', base: './src/content/about' }),
 	schema: ({ image }) =>
 		z.object({
-			title: z.string().default('Over'),
+			title: z.string().default('Over mij'),
 			portrait: image(),
 			portraitAlt: z.string(),
 			email: z.string().optional(),
