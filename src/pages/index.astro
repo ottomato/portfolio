@@ -16,29 +16,13 @@ const slides =
 		? home.data.heroSlides
 		: categories.map((c) => ({ image: c.data.image, alt: c.data.imageAlt || c.data.title }));
 const allProjects = await getCollection('projects');
-const heroFirstSrc = slides[0]?.image.src;
-const seenWhirlwind = new Set<string>(heroFirstSrc ? [heroFirstSrc] : []);
-const WHIRL_MAX = 7;
-// Leave out photos with a plain white background (they read as empty in the circle).
-const isWhirlExcluded = (src: string) => src.includes('manila-fashion-01');
-const whirlwindImages: { image: (typeof allProjects)[number]['data']['cover']; alt: string }[] = [];
-for (const p of allProjects) {
-	if (whirlwindImages.length >= WHIRL_MAX) break;
-	if (!isWhirlExcluded(p.data.cover.src) && !seenWhirlwind.has(p.data.cover.src)) {
-		seenWhirlwind.add(p.data.cover.src);
-		whirlwindImages.push({ image: p.data.cover, alt: p.data.coverAlt || p.data.title });
-	}
-}
-for (const p of allProjects) {
-	for (const photo of p.data.photos) {
-		if (whirlwindImages.length >= WHIRL_MAX) break;
-		if (!isWhirlExcluded(photo.image.src) && !seenWhirlwind.has(photo.image.src)) {
-			seenWhirlwind.add(photo.image.src);
-			whirlwindImages.push({ image: photo.image, alt: photo.alt || p.data.title });
-		}
-	}
-	if (whirlwindImages.length >= WHIRL_MAX) break;
-}
+const whirlwindImages =
+	home.data.introImages.length > 0
+		? home.data.introImages
+		: allProjects.slice(0, 7).map((p) => ({
+				image: p.data.cover,
+				alt: p.data.coverAlt || p.data.title,
+			}));
 const projectCountByCategory = new Map<string, number>();
 for (const project of allProjects) {
 	projectCountByCategory.set(
@@ -49,12 +33,12 @@ for (const project of allProjects) {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // Intro timing scales with the number of photos in the circle.
-const INTRO_STAGGER = 0.7; // seconds between each photo launching
+const INTRO_STAGGER = 0.55; // seconds between each photo launching
 const INTRO_FLIGHT = 2.2; // seconds each photo takes to settle into the circle
 const INTRO_HOLD = 0; // no extra pause once the circle is complete
 const introCount = Math.max(whirlwindImages.length, 1);
 const introTotal = Number(((introCount - 1) * INTRO_STAGGER + INTRO_FLIGHT + INTRO_HOLD).toFixed(2));
-const introMs = Math.round((introTotal + 0.6) * 1000);
+const introMs = Math.round((introTotal + 1.3) * 1000);
 ---
 
 <Base title="Home" description={home.data.tagline}>
@@ -300,7 +284,7 @@ const introMs = Math.round((introTotal + 0.6) * 1000);
 		background: transparent;
 		pointer-events: none;
 		overflow: hidden;
-		animation: whirlwind-hide 0.01s linear calc(var(--intro-total) * 1s + 0.6s) forwards;
+		animation: whirlwind-hide 0.01s linear calc(var(--intro-total) * 1s + 1.3s) forwards;
 	}
 
 	.whirlwind::before {
@@ -309,7 +293,7 @@ const introMs = Math.round((introTotal + 0.6) * 1000);
 		inset: 0;
 		z-index: 0;
 		background: var(--bg);
-		animation: backdrop-reveal calc(var(--intro-total) * 0.55s) ease-in-out calc(var(--intro-total) * 0.35s) forwards;
+		animation: backdrop-reveal calc(var(--intro-total) * 0.5s) ease-in-out calc(var(--intro-total) * 0.5s) forwards;
 	}
 
 	.whirl-stage {
@@ -349,7 +333,7 @@ const introMs = Math.round((introTotal + 0.6) * 1000);
 		z-index: 2;
 		margin: 0;
 		opacity: 0;
-		animation: finale-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--intro-total) * 1s - 1.4s) forwards;
+		animation: finale-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--intro-total) * 1s - 0.6s) forwards;
 	}
 
 	@keyframes backdrop-reveal {
@@ -428,7 +412,7 @@ const introMs = Math.round((introTotal + 0.6) * 1000);
 
 	/* Intro: the name fades in as a single line, then the tagline fades up. */
 	.hero-copy h1 {
-		animation: fade-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards calc(var(--intro-total) * 1s - 1s);
+		animation: fade-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards calc(var(--intro-total) * 1s - 0.2s);
 	}
 
 	/* The gap between the first and last name. Scales with the heading size. */
@@ -449,7 +433,7 @@ const introMs = Math.round((introTotal + 0.6) * 1000);
 	}
 
 	.hero-copy p {
-		animation: fade-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards calc(var(--intro-total) * 1s - 0.55s);
+		animation: fade-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards calc(var(--intro-total) * 1s + 0.25s);
 	}
 
 	/* Client-side navigations to the homepage skip the intro. */

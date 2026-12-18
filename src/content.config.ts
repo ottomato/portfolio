@@ -17,6 +17,14 @@ const home = defineCollection({
 					}),
 				)
 				.default([]),
+			introImages: z
+				.array(
+					z.object({
+						image: image(),
+						alt: z.string().default(''),
+					}),
+				)
+				.default([]),
 		}),
 });
 

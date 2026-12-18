@@ -38,6 +38,14 @@ collections:
             fields:
               - { label: Foto, name: image, widget: image }
               - { label: Alt-tekst, name: alt, widget: string, required: false }
+          - label: Intro cirkel foto's
+            name: introImages
+            widget: list
+            required: false
+            summary: '{{fields.alt}}'
+            fields:
+              - { label: Foto, name: image, widget: image }
+              - { label: Alt-tekst, name: alt, widget: string, required: false }
 
   - name: about
     label: Over mij
