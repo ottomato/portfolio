@@ -8,7 +8,7 @@ if (!about) throw new Error('Missing src/content/about/about.md');
 const { Content } = await render(about);
 ---
 
-<Base title={about.data.title} description="About the photographer">
+<Base title={about.data.title} description="Over de fotograaf">
 	<main class="about">
 		<Image
 			src={about.data.portrait}

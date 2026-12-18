@@ -1,10 +1,7 @@
-# Decap CMS configuration.
+# Decap CMS configuratie.
 #
-# Local editing: `local_backend: true` makes Decap write straight to the files in
-# this project while `npm run dev` and `npm run decap` are running.
-#
-# Going live later (GitHub Pages): set the backend values below to your real
-# repo and OAuth proxy. Until then the placeholders are ignored in local mode.
+# Lokaal bewerken: `local_backend: true` laat Decap rechtstreeks schrijven naar
+# de bestanden in dit project terwijl `npm run dev` en `npm run decap` draaien.
 
 local_backend: true
 
@@ -15,54 +12,89 @@ backend:
   base_url: https://portfolio.ottomato.workers.dev
   auth_endpoint: auth
 
-# Uploaded images are saved to src/assets/photos. Markdown refers to them
-# relative to each content file (src/content/<collection>/file.md), so the
-# public folder is ../../assets/photos.
+# Geüploade afbeeldingen worden opgeslagen in src/assets/photos.
+# Markdown verwijst relatief vanaf src/content/<collectie>/bestand.md.
 media_folder: src/assets/photos
 public_folder: ../../assets/photos
+
+locale: nl
 
 collections:
   - name: home
     label: Home
     files:
       - name: home
-        label: Home page
+        label: Homepagina
         file: src/content/home/home.md
         fields:
-          - { label: Name (large heading on the homepage), name: name, widget: string }
-          - { label: Site name (header, optional; defaults to Name), name: siteName, widget: string, required: false }
-          - { label: Tagline, name: tagline, widget: text }
-          - { label: Enter button label, name: enterLabel, widget: string, default: 'Enter the gallery' }
+          - { label: Naam (grote titel op homepagina), name: name, widget: string }
+          - { label: Sitenaam (header, optioneel; standaard Naam), name: siteName, widget: string, required: false }
+          - { label: Ondertitel, name: tagline, widget: text }
+          - { label: Knoptekst, name: enterLabel, widget: string, default: 'Bekijk categorieën' }
 
   - name: about
-    label: About
+    label: Over
     files:
       - name: about
-        label: About page
+        label: Over-pagina
         file: src/content/about/about.md
         fields:
-          - { label: Page title, name: title, widget: string, default: 'About' }
-          - { label: Portrait, name: portrait, widget: image }
-          - { label: Portrait description (alt text), name: portraitAlt, widget: string }
-          - { label: Email, name: email, widget: string, required: false }
+          - { label: Paginatitel, name: title, widget: string, default: 'Over' }
+          - { label: Portretfoto, name: portrait, widget: image }
+          - { label: Alt-tekst portretfoto, name: portraitAlt, widget: string }
+          - { label: E-mail, name: email, widget: string, required: false }
           - { label: Instagram URL, name: instagram, widget: string, required: false }
-          - { label: Bio, name: body, widget: markdown }
+          - { label: Biografie, name: body, widget: markdown }
 
-  - name: photos
-    label: Photos
-    folder: src/content/photos
+  - name: categories
+    label: Categorieën
+    label_singular: Categorie
+    folder: src/content/categories
     create: true
+    delete: true
     extension: md
     format: frontmatter
     slug: '{{slug}}'
     identifier_field: title
     summary: '{{title}} ({{order}})'
-    sortable_fields: ['order', 'date', 'title']
+    sortable_fields: ['order', 'title']
     fields:
-      - { label: Title, name: title, widget: string }
-      - { label: Alt text (describe the photo), name: alt, widget: string }
-      - { label: Caption, name: caption, widget: text, required: false }
-      - { label: Date taken, name: date, widget: datetime, format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false }
-      - { label: Sort order (lowest first), name: order, widget: number, value_type: int, default: 0 }
-      - { label: Show on homepage, name: featured, widget: boolean, default: false, required: false }
-      - { label: Photo, name: image, widget: image }
+      - { label: Naam, name: title, widget: string }
+      - { label: Korte omschrijving, name: description, widget: text, required: false }
+      - { label: Volgorde (laagste eerst), name: order, widget: number, value_type: int, default: 0 }
+      - { label: Categoriefoto, name: image, widget: image }
+      - { label: Alt-tekst categoriefoto, name: imageAlt, widget: string, required: false }
+
+  - name: projects
+    label: Projecten
+    label_singular: Project
+    folder: src/content/projects
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} — {{category}} ({{order}})'
+    sortable_fields: ['order', 'title', 'category']
+    fields:
+      - { label: Projectnaam, name: title, widget: string }
+      - label: Categorie
+        name: category
+        widget: relation
+        collection: categories
+        value_field: '{{slug}}'
+        search_fields: ['title']
+        display_fields: ['title']
+      - { label: Korte omschrijving, name: description, widget: text, required: false }
+      - { label: Volgorde (laagste eerst), name: order, widget: number, value_type: int, default: 0 }
+      - { label: Omslagfoto project, name: cover, widget: image }
+      - { label: Alt-tekst omslagfoto, name: coverAlt, widget: string, required: false }
+      - label: Galerijfoto's
+        name: photos
+        widget: list
+        summary: '{{fields.alt}}'
+        fields:
+          - { label: Foto, name: image, widget: image }
+          - { label: Alt-tekst, name: alt, widget: string, required: false }
+          - { label: Bijschrift, name: caption, widget: string, required: false }

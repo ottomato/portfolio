@@ -1,6 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import { getEntry } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 import '@fontsource/reenie-beanie/400.css';
 import '../styles/global.css';
 
@@ -13,13 +13,13 @@ const { title, description = '' } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const home = await getEntry('home', 'home');
 const brand = home?.data.siteName || home?.data.name || 'Portfolio';
+const categories = (await getCollection('categories')).sort((a, b) => a.data.order - b.data.order);
 const path = Astro.url.pathname;
-const isGallery = path.startsWith(`${base}gallery`);
 const isAbout = path.startsWith(`${base}about`);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -30,9 +30,19 @@ const isAbout = path.startsWith(`${base}about`);
 	<body>
 		<header class="site-header">
 			<a class="brand" href={base}>{brand}</a>
-			<nav class="site-nav" aria-label="Main">
-				<a href={`${base}gallery/`} aria-current={isGallery ? 'page' : undefined}>Gallery</a>
-				<a href={`${base}about/`} aria-current={isAbout ? 'page' : undefined}>About</a>
+			<nav class="site-nav" aria-label="Hoofdnavigatie">
+				{
+					categories.map((cat) => {
+						const href = `${base}categorie/${cat.id}/`;
+						const active = path.startsWith(href);
+						return (
+							<a href={href} aria-current={active ? 'page' : undefined}>
+								{cat.data.title}
+							</a>
+						);
+					})
+				}
+				<a href={`${base}about/`} aria-current={isAbout ? 'page' : undefined}>Over</a>
 			</nav>
 		</header>
 		<slot />
@@ -40,16 +50,6 @@ const isAbout = path.startsWith(`${base}about`);
 </html>
 
 <script>
-	// Any click that leads into the gallery (header nav or the homepage button) arms the one-off intro.
-	// The homepage's Enter button sets a more specific value first, which this leaves in place.
-	document.addEventListener('click', (event) => {
-		const link = (event.target as Element | null)?.closest?.('a');
-		if (!link || link.origin !== location.origin) return;
-		const gallery = `${import.meta.env.BASE_URL}gallery`;
-		if (!link.pathname.startsWith(gallery) || location.pathname.startsWith(gallery)) return;
-		if (sessionStorage.getItem('gallery-intro') === null) sessionStorage.setItem('gallery-intro', '');
-	});
-
 	// The homepage intro plays only on a full page load (first visit or refresh).
 	// Arriving by a client-side navigation skips it.
 	document.addEventListener('astro:before-swap', (event) => {

@@ -10,9 +10,15 @@ const about = await getEntry('about', 'about');
 if (!about) throw new Error('Missing src/content/about/about.md');
 const { Content } = await render(about);
 
-const photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.data.order);
-const featured = photos.filter((photo) => photo.data.featured);
-const slides = featured.length > 0 ? featured : photos;
+const categories = (await getCollection('categories')).sort((a, b) => a.data.order - b.data.order);
+const allProjects = await getCollection('projects');
+const projectCountByCategory = new Map<string, number>();
+for (const project of allProjects) {
+	projectCountByCategory.set(
+		project.data.category,
+		(projectCountByCategory.get(project.data.category) ?? 0) + 1,
+	);
+}
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
@@ -20,11 +26,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	<main class="home">
 		<section class="hero" data-hero>
 			{
-				slides.map((photo, i) => (
-					<figure class:list={['slide', i === 0 && 'is-active']} data-slug={photo.id}>
+				categories.map((category, i) => (
+					<figure class:list={['slide', i === 0 && 'is-active']} data-slug={category.id}>
 						<Image
-							src={photo.data.image}
-							alt={photo.data.alt}
+							src={category.data.image}
+							alt={category.data.imageAlt || category.data.title}
 							widths={[800, 1600, 2400]}
 							sizes="100vw"
 							loading={i === 0 ? 'eager' : 'lazy'}
@@ -51,12 +57,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
 					</span>
 				</h1>
 				<p>{home.data.tagline}</p>
-				<a class="enter" href={`${base}gallery/`} data-enter>{home.data.enterLabel} →</a>
+				<a class="enter" href="#categorieen" data-enter>{home.data.enterLabel} ↓</a>
 			</div>
 		</section>
 
-		<section class="block is-left about" id="about" aria-labelledby="about-title">
-			<span class="ghost" aria-hidden="true">About</span>
+		<section class="block is-left about" id="over" aria-labelledby="about-title">
+			<span class="ghost" aria-hidden="true">Over</span>
 			<div class="media">
 				<Image
 					src={about.data.portrait}
@@ -86,26 +92,39 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		</section>
 
 		{
-			photos.map((photo, i) => (
-				<section class:list={['block', 'feature', i % 2 === 0 ? 'is-left' : 'is-right']}>
-					<span class="ghost" aria-hidden="true">{pad(i + 1)}</span>
-					<figure class="media">
-						<Image
-							src={photo.data.image}
-							alt={photo.data.alt}
-							widths={[800, 1200, 1600]}
-							sizes="(min-width: 800px) 55vw, 90vw"
-						/>
-					</figure>
-					<div class="text">
-						<p class="index">
-							{pad(i + 1)} / {pad(photos.length)}
-						</p>
-						<h2>{photo.data.title}</h2>
-						<p class="caption">{photo.data.caption}</p>
-					</div>
-				</section>
-			))
+			categories.map((category, i) => {
+				const href = `${base}categorie/${category.id}/`;
+				const count = projectCountByCategory.get(category.id) ?? 0;
+				const countLabel = count === 1 ? '1 project' : `${count} projecten`;
+				return (
+					<section
+						id={i === 0 ? 'categorieen' : undefined}
+						class:list={['block', 'feature', i % 2 === 0 ? 'is-left' : 'is-right']}
+					>
+						<span class="ghost" aria-hidden="true">{pad(i + 1)}</span>
+						<figure class="media">
+							<a class="category-media-link" href={href} aria-label={`Bekijk ${category.data.title}`}>
+								<Image
+									src={category.data.image}
+									alt={category.data.imageAlt || category.data.title}
+									widths={[800, 1200, 1600]}
+									sizes="(min-width: 800px) 55vw, 90vw"
+								/>
+							</a>
+						</figure>
+						<div class="text">
+							<p class="index">
+								{pad(i + 1)} / {pad(categories.length)} · {countLabel}
+							</p>
+							<h2>
+								<a class="category-title-link" href={href}>{category.data.title}</a>
+							</h2>
+							{category.data.description && <p class="caption">{category.data.description}</p>}
+							<a class="category-cta" href={href}>Bekijk projecten →</a>
+						</div>
+					</section>
+				);
+			})
 		}
 	</main>
 </Base>
@@ -673,6 +692,28 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		}
 	}
 
+	.category-media-link {
+		display: block;
+	}
+
+	.category-title-link {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.category-title-link:hover {
+		opacity: 0.8;
+	}
+
+	.category-cta {
+		display: inline-block;
+		margin-top: 1.5rem;
+		font-size: 0.9rem;
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		color: var(--fg);
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.shutter {
 			display: none;
@@ -688,7 +729,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		if (!hero) return;
 
 		const slides = Array.from(hero.querySelectorAll<HTMLElement>('.slide'));
-		const enter = hero.querySelector<HTMLAnchorElement>('[data-enter]');
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let index = 0;
 
@@ -699,18 +739,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
 				slides[index].classList.add('is-active');
 			}, 6000);
 		}
-
-		// Give the photo on screen the same view-transition name as its gallery tile,
-		// so it grows into place when the visitor clicks "Enter".
-		enter?.addEventListener('click', () => {
-			const active = slides[index];
-			if (!active) return;
-			// Tell the gallery which photo came from here, so it can play its one-off intro.
-			sessionStorage.setItem('gallery-intro', active.dataset.slug ?? '');
-			if (!reduce) {
-				active.style.viewTransitionName = `photo-${active.dataset.slug}`;
-			}
-		});
 	}
 
 	document.addEventListener('astro:page-load', initHero);

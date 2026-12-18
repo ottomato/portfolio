@@ -1,11 +1,11 @@
 ---
-title: About
+title: Over
 portrait: ../../assets/photos/09-portrait.jpg
-portraitAlt: Person in a leather jacket and scarf looking out at the sea
+portraitAlt: Portret van de fotograaf
 email: hello@example.com
 instagram: https://instagram.com/example
 ---
 
-I'm a young photographer working between the coast and the hills, chasing light and the quiet details that most people walk past.
+Welkom op mijn portfolio. Ik fotografeer evenementen, sport, bruiloften en commerciële projecten — met oog voor sfeer, beweging en echte momenten.
 
-This is placeholder text. Replace it with your own story, your influences, and what you're looking for in your next project.
+Dit is voorbeeldtekst. Vervang deze door je eigen verhaal, achtergrond en waar je aan wilt werken.

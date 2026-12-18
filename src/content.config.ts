@@ -7,7 +7,7 @@ const home = defineCollection({
 		name: z.string(),
 		siteName: z.string().optional(),
 		tagline: z.string(),
-		enterLabel: z.string().default('Enter the gallery'),
+		enterLabel: z.string().default('Bekijk werk'),
 	}),
 });
 
@@ -15,7 +15,7 @@ const about = defineCollection({
 	loader: glob({ pattern: 'about.md', base: './src/content/about' }),
 	schema: ({ image }) =>
 		z.object({
-			title: z.string().default('About'),
+			title: z.string().default('Over'),
 			portrait: image(),
 			portraitAlt: z.string(),
 			email: z.string().optional(),
@@ -23,18 +23,38 @@ const about = defineCollection({
 		}),
 });
 
-const photos = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/photos' }),
+const categories = defineCollection({
+	loader: glob({ pattern: '*.md', base: './src/content/categories' }),
 	schema: ({ image }) =>
 		z.object({
 			title: z.string(),
-			alt: z.string(),
-			caption: z.string().default(''),
-			date: z.coerce.date(),
+			description: z.string().default(''),
 			order: z.number().default(0),
-			featured: z.boolean().default(false),
 			image: image(),
+			imageAlt: z.string().default(''),
 		}),
 });
 
-export const collections = { home, about, photos };
+const projects = defineCollection({
+	loader: glob({ pattern: '*.md', base: './src/content/projects' }),
+	schema: ({ image }) =>
+		z.object({
+			title: z.string(),
+			category: z.string(),
+			description: z.string().default(''),
+			order: z.number().default(0),
+			cover: image(),
+			coverAlt: z.string().default(''),
+			photos: z
+				.array(
+					z.object({
+						image: image(),
+						alt: z.string().default(''),
+						caption: z.string().default(''),
+					}),
+				)
+				.default([]),
+		}),
+});
+
+export const collections = { home, about, categories, projects };
