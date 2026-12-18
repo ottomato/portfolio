@@ -96,15 +96,21 @@ const photos = project.data.photos;
 		font-size: 0.85rem;
 		text-transform: uppercase;
 		letter-spacing: 0.14em;
-		color: var(--muted);
+		color: var(--accent-pink);
 	}
 
 	.back-link:hover {
-		color: var(--fg);
+		color: var(--accent-lime);
 	}
 
 	.project-header h1 {
-		font-size: clamp(2.75rem, 8vw, 6rem);
+		font-family: var(--display);
+		font-weight: 400;
+		background: var(--grad-text);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		font-size: clamp(2.25rem, 5vw, 3.75rem);
 		margin: 0;
 	}
 
@@ -184,9 +190,9 @@ const photos = project.data.photos;
 	}
 
 	.lb-title {
-		font-size: 2.25rem;
-		margin: 0;
-		text-align: center;
+		background: none;
+		color: var(--fg);
+		font-size: 1.1rem;
 	}
 
 	.lb-caption {
@@ -207,6 +213,8 @@ const photos = project.data.photos;
 		font-size: 3rem;
 		line-height: 1;
 		cursor: pointer;
+		user-select: none;
+		-webkit-user-select: none;
 	}
 
 	.lb-prev {
@@ -238,6 +246,8 @@ const photos = project.data.photos;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
 		cursor: pointer;
+		user-select: none;
+		-webkit-user-select: none;
 	}
 
 	.lightbox[data-photo-only] figcaption,

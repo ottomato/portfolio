@@ -60,6 +60,12 @@ const { Content } = await render(about);
 	}
 
 	.prose h1 {
+		font-family: var(--display);
+		font-weight: 400;
+		background: var(--grad-text);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
 		font-size: clamp(4rem, 13vw, 9rem);
 	}
 
@@ -67,7 +73,7 @@ const { Content } = await render(about);
 		max-width: 60ch;
 		font-size: 1.2rem;
 		font-weight: 300;
-		color: rgba(236, 235, 230, 0.92);
+		color: var(--fg);
 	}
 
 	.contact {

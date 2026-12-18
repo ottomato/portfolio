@@ -16,6 +16,29 @@ const slides =
 		? home.data.heroSlides
 		: categories.map((c) => ({ image: c.data.image, alt: c.data.imageAlt || c.data.title }));
 const allProjects = await getCollection('projects');
+const heroFirstSrc = slides[0]?.image.src;
+const seenWhirlwind = new Set<string>(heroFirstSrc ? [heroFirstSrc] : []);
+const WHIRL_MAX = 7;
+// Leave out photos with a plain white background (they read as empty in the circle).
+const isWhirlExcluded = (src: string) => src.includes('manila-fashion-01');
+const whirlwindImages: { image: (typeof allProjects)[number]['data']['cover']; alt: string }[] = [];
+for (const p of allProjects) {
+	if (whirlwindImages.length >= WHIRL_MAX) break;
+	if (!isWhirlExcluded(p.data.cover.src) && !seenWhirlwind.has(p.data.cover.src)) {
+		seenWhirlwind.add(p.data.cover.src);
+		whirlwindImages.push({ image: p.data.cover, alt: p.data.coverAlt || p.data.title });
+	}
+}
+for (const p of allProjects) {
+	for (const photo of p.data.photos) {
+		if (whirlwindImages.length >= WHIRL_MAX) break;
+		if (!isWhirlExcluded(photo.image.src) && !seenWhirlwind.has(photo.image.src)) {
+			seenWhirlwind.add(photo.image.src);
+			whirlwindImages.push({ image: photo.image, alt: photo.alt || p.data.title });
+		}
+	}
+	if (whirlwindImages.length >= WHIRL_MAX) break;
+}
 const projectCountByCategory = new Map<string, number>();
 for (const project of allProjects) {
 	projectCountByCategory.set(
@@ -24,11 +47,24 @@ for (const project of allProjects) {
 	);
 }
 const pad = (n: number) => String(n).padStart(2, '0');
+
+// Intro timing scales with the number of photos in the circle.
+const INTRO_STAGGER = 0.7; // seconds between each photo launching
+const INTRO_FLIGHT = 2.2; // seconds each photo takes to settle into the circle
+const INTRO_HOLD = 0; // no extra pause once the circle is complete
+const introCount = Math.max(whirlwindImages.length, 1);
+const introTotal = Number(((introCount - 1) * INTRO_STAGGER + INTRO_FLIGHT + INTRO_HOLD).toFixed(2));
+const introMs = Math.round((introTotal + 0.6) * 1000);
 ---
 
 <Base title="Home" description={home.data.tagline}>
 	<main class="home">
-		<section class="hero" data-hero>
+		<section
+			class="hero"
+			data-hero
+			data-intro-ms={introMs}
+			style={`--intro-total: ${introTotal}; --stagger: ${INTRO_STAGGER}; --flight: ${INTRO_FLIGHT};`}
+		>
 			{
 				slides.map((slide, i) => (
 					<figure class:list={['slide', i === 0 && 'is-active']}>
@@ -42,9 +78,51 @@ const pad = (n: number) => String(n).padStart(2, '0');
 					</figure>
 				))
 			}
-			<div class="shutter" aria-hidden="true">
-				<span></span>
-				<span></span>
+			<div class="whirlwind" aria-hidden="true">
+				<div class="whirl-stage">
+					{
+						whirlwindImages.map((item, i) => {
+							const angle = (i / whirlwindImages.length) * Math.PI * 2 - Math.PI / 2;
+							const midAngle = angle - 0.85;
+							const r = 32;
+							const tx = (Math.cos(angle) * r).toFixed(1);
+							const ty = (Math.sin(angle) * r).toFixed(1);
+							const mx = (Math.cos(midAngle) * r * 0.55).toFixed(1);
+							const my = (Math.sin(midAngle) * r * 0.55).toFixed(1);
+							const rot = Math.round((angle * 180) / Math.PI + 90);
+							// Counter-rotate each card by exactly the stage's spin at the moment it starts,
+							// so every photo launches upright from the same centre point.
+							const startRot = ((i * INTRO_STAGGER * 360) / introTotal).toFixed(3);
+							return (
+								<figure
+									class:list={['whirl-card', i === 0 && 'is-first']}
+									style={`--i: ${i}; --tx: ${tx}vmin; --ty: ${ty}vmin; --mx: ${mx}vmin; --my: ${my}vmin; --rot: ${rot}deg; --srot: ${startRot}deg;`}
+								>
+									<Image
+										src={item.image}
+										alt=""
+										widths={[800, 1600]}
+										sizes="100vw"
+										loading="eager"
+									/>
+								</figure>
+							);
+						})
+					}
+				</div>
+				{
+					slides[0] && (
+						<figure class="whirl-finale">
+							<Image
+								src={slides[0].image}
+								alt=""
+								widths={[800, 1600, 2400]}
+								sizes="100vw"
+								loading="eager"
+							/>
+						</figure>
+					)
+				}
 			</div>
 			<div class="hero-scrim" aria-hidden="true"></div>
 			<div class="hero-copy">
@@ -106,7 +184,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 					>
 						<span class="ghost" aria-hidden="true">{pad(i + 1)}</span>
 						<figure class="media">
-							<a class="category-media-link" href={href} aria-label={`Bekijk ${category.data.title}`}>
+							<a class="category-media-link" href={href} aria-label={category.data.title}>
 								<Image
 									src={category.data.image}
 									alt={category.data.imageAlt || category.data.title}
@@ -184,6 +262,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	.hero-scrim {
 		position: absolute;
 		inset: 0;
+		z-index: 2;
 		background:
 			linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent 22%),
 			linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.05) 55%);
@@ -213,60 +292,149 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		}
 	}
 
-	/* Intro: a black shutter opens over the first photo. */
-	.shutter {
+	/* Intro: full-screen photos glide smoothly in one continuous motion into a snug circle, then the first hero photo fades in. */
+	.whirlwind {
 		position: absolute;
 		inset: 0;
-		z-index: 3;
-		display: grid;
-		grid-template-rows: 1fr 1fr;
+		z-index: 1;
+		background: transparent;
 		pointer-events: none;
+		overflow: hidden;
+		animation: whirlwind-hide 0.01s linear calc(var(--intro-total) * 1s + 0.6s) forwards;
 	}
 
-	.shutter span {
-		background: #000;
-		animation: shutter-open 1.1s cubic-bezier(0.7, 0, 0.2, 1) 0.2s both;
+	.whirlwind::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		background: var(--bg);
+		animation: backdrop-reveal calc(var(--intro-total) * 0.55s) ease-in-out calc(var(--intro-total) * 0.35s) forwards;
 	}
 
-	.shutter span:last-child {
-		animation-name: shutter-open-down;
+	.whirl-stage {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		animation: whirl-drift calc(var(--intro-total) * 1s) linear both;
 	}
 
-	@keyframes shutter-open {
+	.whirl-card {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		overflow: hidden;
+		opacity: 0;
+		will-change: transform, opacity;
+		animation:
+			whirl-card-in calc(var(--flight) * 1s) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * var(--stagger) * 1s) forwards,
+			whirl-card-out 1.6s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--i) * var(--stagger) * 1s + var(--flight) * 1s) forwards;
+	}
+
+	.whirl-card.is-first {
+		opacity: 1;
+		animation-name: whirl-card-first, whirl-card-out;
+	}
+
+	.whirl-card :global(img),
+	.whirl-finale :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.whirl-finale {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		margin: 0;
+		opacity: 0;
+		animation: finale-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--intro-total) * 1s - 1.4s) forwards;
+	}
+
+	@keyframes backdrop-reveal {
+		from {
+			opacity: 1;
+		}
 		to {
-			transform: translateY(-100%);
+			opacity: 0;
 		}
 	}
 
-	@keyframes shutter-open-down {
+	@keyframes whirl-drift {
+		from {
+			transform: rotate(0deg) scale(1);
+		}
 		to {
-			transform: translateY(100%);
+			transform: rotate(-360deg) scale(0.84);
 		}
 	}
 
-	/* Intro: the name rises letter by letter, then the tagline and button fade up. */
-	.hero-copy h1 .char {
-		display: inline-block;
-		animation: char-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-		animation-delay: calc(1s + var(--i) * 0.05s);
+	@keyframes whirl-card-out {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes whirl-card-first {
+		0% {
+			opacity: 1;
+			transform: translate(0, 0) rotate(var(--srot)) scale(1.2);
+			border-radius: 0;
+			box-shadow: none;
+		}
+		100% {
+			opacity: 1;
+			transform: translate(var(--tx), var(--ty)) rotate(var(--srot)) scale(0.24);
+			border-radius: 8px;
+			box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+		}
+	}
+
+	@keyframes whirl-card-in {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0) rotate(var(--srot)) scale(1.2);
+			border-radius: 0;
+			box-shadow: none;
+		}
+		60% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 1;
+			transform: translate(var(--tx), var(--ty)) rotate(var(--srot)) scale(0.24);
+			border-radius: 8px;
+			box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+		}
+	}
+
+	@keyframes finale-in {
+		from {
+			opacity: 0;
+			transform: scale(1.06);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+
+	@keyframes whirlwind-hide {
+		to {
+			visibility: hidden;
+		}
+	}
+
+	/* Intro: the name fades in as a single line, then the tagline fades up. */
+	.hero-copy h1 {
+		animation: fade-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards calc(var(--intro-total) * 1s - 1s);
 	}
 
 	/* The gap between the first and last name. Scales with the heading size. */
 	.hero-copy h1 .char-space {
+		display: inline-block;
 		width: 0.3em;
-	}
-
-	@keyframes char-in {
-		from {
-			opacity: 0;
-			transform: translateY(0.35em);
-			filter: blur(10px);
-		}
-		to {
-			opacity: 1;
-			transform: none;
-			filter: blur(0);
-		}
 	}
 
 	@keyframes fade-up {
@@ -281,31 +449,42 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	}
 
 	.hero-copy p {
-		animation: fade-up 0.9s ease backwards 2s;
+		animation: fade-up 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards calc(var(--intro-total) * 1s - 0.55s);
 	}
 
 	/* Client-side navigations to the homepage skip the intro. */
-	.hero.no-intro .shutter {
+	.hero.no-intro .whirlwind {
 		display: none;
 	}
 
-	.hero.no-intro .hero-copy h1 .char,
+	@media (prefers-reduced-motion: reduce) {
+		.whirlwind {
+			display: none;
+		}
+	}
+
+	.hero.no-intro .hero-copy h1,
 	.hero.no-intro .hero-copy p,
 	.hero.no-intro .hero-copy .enter {
 		animation: none;
 	}
 
 	.hero-copy h1 {
+		font-family: var(--display);
 		font-size: clamp(4.25rem, min(22vw, 27vh), 19rem);
 		line-height: 0.88;
 		margin-bottom: 0;
+		background: var(--grad-text);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
 	}
 
 	.hero-copy p {
 		margin-top: -0.35rem;
 		font-size: 1.35rem;
 		font-weight: 300;
-		color: rgba(236, 235, 230, 0.92);
+		color: var(--fg);
 		/* Slight diagonal for the tagline only; the name stays horizontal. */
 		rotate: -2deg;
 		transform-origin: left center;
@@ -324,10 +503,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		height: 3.25rem;
 		padding: 0;
 		border-radius: 999px;
-		border: 1px solid rgba(236, 235, 230, 0.4);
+		border: 1px solid rgba(255, 92, 168, 0.5);
 		background: rgba(10, 10, 10, 0.45);
 		backdrop-filter: blur(8px);
-		color: var(--fg);
+		color: var(--accent-lime);
 		cursor: pointer;
 		transition:
 			border-color 0.25s ease,
@@ -346,8 +525,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	}
 
 	.scroll-cue:hover {
-		border-color: var(--fg);
-		background: rgba(236, 235, 230, 0.16);
+		border-color: var(--accent-lime);
+		color: var(--accent-lime);
+		background: rgba(200, 255, 46, 0.12);
 	}
 
 	@keyframes arrow-bob {
@@ -390,6 +570,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 	}
 
 	.block h2 {
+		font-family: var(--display);
+		font-weight: 400;
 		font-size: clamp(2.75rem, 6vw, 5.5rem);
 	}
 
@@ -398,7 +580,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		font-size: 1.2rem;
 		font-weight: 300;
 		line-height: 1.7;
-		color: rgba(236, 235, 230, 0.92);
+		color: var(--fg);
 	}
 
 	.index {
@@ -763,7 +945,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		font-size: 0.9rem;
 		text-transform: uppercase;
 		letter-spacing: 0.14em;
-		color: var(--fg);
+		color: var(--accent-pink);
+	}
+
+	.category-cta:hover {
+		color: var(--accent-lime);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -775,22 +961,35 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 <script>
 	let timer: number | undefined;
+	let startTimer: number | undefined;
 	let cleanupScroll: (() => void) | undefined;
 
 	function initHero() {
 		const hero = document.querySelector<HTMLElement>('[data-hero]');
 		if (!hero) return;
 
+		if (!hero.classList.contains('no-intro')) {
+			if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+			window.scrollTo(0, 0);
+		}
+
 		const slides = Array.from(hero.querySelectorAll<HTMLElement>('.slide'));
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let index = 0;
 
 		if (!reduce && slides.length > 1) {
-			timer = window.setInterval(() => {
-				slides[index].classList.remove('is-active');
-				index = (index + 1) % slides.length;
-				slides[index].classList.add('is-active');
-			}, 6000);
+			const startSlideshow = () => {
+				timer = window.setInterval(() => {
+					slides[index].classList.remove('is-active');
+					index = (index + 1) % slides.length;
+					slides[index].classList.add('is-active');
+				}, 6000);
+			};
+			if (hero.classList.contains('no-intro')) {
+				startSlideshow();
+			} else {
+				startTimer = window.setTimeout(startSlideshow, Number(hero.dataset.introMs) || 0);
+			}
 		}
 
 		const cue = document.querySelector<HTMLButtonElement>('[data-scroll-cue]');
@@ -860,6 +1059,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 	document.addEventListener('astro:page-load', initHero);
 	document.addEventListener('astro:before-swap', () => {
+		window.clearTimeout(startTimer);
 		window.clearInterval(timer);
 		cleanupScroll?.();
 	});
