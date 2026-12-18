@@ -1,7 +1,7 @@
 ---
 title: Over mij
-portrait: ../../assets/photos/09-portrait.jpg
-portraitAlt: Portret van de fotograaf
+portrait: ../../assets/photos/commercieel-kyzo-restaurantopening-01.jpg
+portraitAlt: Sfeerfoto van de opening van restaurant Kyzo
 email: hello@example.com
 instagram: https://instagram.com/example
 ---
